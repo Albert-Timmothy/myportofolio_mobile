@@ -1,5 +1,11 @@
 import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:flutter/material.dart';
+
+import '../screens/login.dart';
+import '../screens/project_list.dart';
+import '../services/auth_state.dart';
+
+import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 
@@ -11,6 +17,35 @@ class LeftDrawer extends StatelessWidget {
     return Drawer(
       child: ListView(
         children: [
+          ListTile(
+            title: const Text('Daftar Proyek'),
+            onTap: () {
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.push(
+                MaterialPageRoute(builder: (_) => const ProjectListScreen()),
+              );
+            },
+          ),
+          ListTile(
+            title: Text(
+              context.watch<AuthState>().loggedIn ? 'Logout' : 'Login',
+            ),
+            onTap: () async {
+              if (context.read<AuthState>().loggedIn) {
+                try {
+                  await context.read<AuthState>().logout();
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(e.toString())));
+                  }
+                }
+              } else {
+                await ensureLoggedIn(context);
+              }
+            },
+          ),
           const DrawerHeader(
             decoration: BoxDecoration(color: Colors.indigo),
             child: SingleChildScrollView(
@@ -63,7 +98,8 @@ class LeftDrawer extends StatelessWidget {
             leading: const Icon(Icons.add_circle_outline),
             title: const Text('Add Project'),
             // Navigasi ke halaman tambah proyek
-            onTap: () {
+            onTap: () async {
+              if (!await ensureLoggedIn(context) || !context.mounted) return;
               Navigator.pop(context);
               Navigator.pushReplacement(
                 context,

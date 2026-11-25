@@ -1,5 +1,11 @@
 import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:flutter/material.dart';
+
+import '../screens/login.dart';
+import '../screens/project_list.dart';
+import '../services/auth_state.dart';
+
+import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 
@@ -16,7 +22,29 @@ class ItemCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         // Area responsif terhadap sentuhan
-        onTap: () {
+        onTap: () async {
+          if (item.name == "Logout") {
+            try {
+              await context.read<AuthState>().logout();
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(e.toString())));
+              }
+            }
+            return;
+          }
+          if (item.name == "Lihat Proyek") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProjectListScreen()),
+            );
+            return;
+          }
+          if (item.name == "Tambah Proyek" && !await ensureLoggedIn(context)) {
+            return;
+          }
+          if (!context.mounted) return;
           // Memunculkan SnackBar ketika diklik
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()

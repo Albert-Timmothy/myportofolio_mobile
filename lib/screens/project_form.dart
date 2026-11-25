@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../services/api_client.dart';
+import 'login.dart';
+
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 
 class ProjectFormPage extends StatefulWidget {
@@ -9,6 +14,7 @@ class ProjectFormPage extends StatefulWidget {
 }
 
 class _ProjectFormPageState extends State<ProjectFormPage> {
+  bool saving = false;
   final _formKey = GlobalKey<FormState>();
   String _projectName = "";
   String _description = "";
@@ -164,47 +170,78 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
                     style: ButtonStyle(
                       backgroundColor: WidgetStateProperty.all(Colors.indigo),
                     ),
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        showDialog(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text('Proyek berhasil ditambahkan!'),
-                              content: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Nama Proyek: $_projectName'),
-                                    Text('Deskripsi: $_description'),
-                                    Text('Kategori: $_category'),
-                                    Text('Teknologi: $_technologies'),
-                                    Text('Tautan: $_projectLink'),
-                                  ],
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  child: const Text('OK'),
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    _formKey.currentState!.reset();
-                                    // Samakan variabel dengan form yang sudah di-reset
-                                    setState(() {
-                                      _projectName = "";
-                                      _description = "";
-                                      _category = "Web Development";
-                                      _technologies = "";
-                                      _projectLink = "";
-                                    });
+                    onPressed: saving
+                        ? null
+                        : () async {
+                            if (_formKey.currentState!.validate()) {
+                              if (!await ensureLoggedIn(context) ||
+                                  !context.mounted) {
+                                return;
+                              }
+                              setState(() => saving = true);
+                              try {
+                                await context.read<ApiClient>().request(
+                                  'projects',
+                                  body: {
+                                    'title': _projectName,
+                                    'description': _description,
+                                    'tech_stack': _technologies,
+                                    'project_url': _projectLink,
                                   },
-                                ),
-                              ],
-                            );
+                                );
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(e.toString())),
+                                  );
+                                }
+                                return;
+                              } finally {
+                                if (mounted) setState(() => saving = false);
+                              }
+                              if (!context.mounted) return;
+                              showDialog(
+                                context: context,
+                                builder: (context) {
+                                  return AlertDialog(
+                                    title: const Text(
+                                      'Proyek berhasil ditambahkan!',
+                                    ),
+                                    content: SingleChildScrollView(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text('Nama Proyek: $_projectName'),
+                                          Text('Deskripsi: $_description'),
+                                          Text('Kategori: $_category'),
+                                          Text('Teknologi: $_technologies'),
+                                          Text('Tautan: $_projectLink'),
+                                        ],
+                                      ),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        child: const Text('OK'),
+                                        onPressed: () {
+                                          Navigator.pop(context);
+                                          _formKey.currentState!.reset();
+                                          // Samakan variabel dengan form yang sudah di-reset
+                                          setState(() {
+                                            _projectName = "";
+                                            _description = "";
+                                            _category = "Web Development";
+                                            _technologies = "";
+                                            _projectLink = "";
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            }
                           },
-                        );
-                      }
-                    },
                     child: const Text(
                       "Save",
                       style: TextStyle(color: Colors.white),

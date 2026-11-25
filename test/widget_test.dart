@@ -12,13 +12,11 @@ void main() {
     expect(find.text('2506656381'), findsOneWidget);
     expect(find.text('PBP F'), findsOneWidget);
 
-    for (final label in ['Lihat Proyek', 'Logout']) {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(find.text('Kamu telah menekan tombol $label!'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(find.text('Tambah Proyek'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -64,6 +62,7 @@ void main() {
       expect(find.byType(Form), findsOneWidget);
       await tester.tap(find.byTooltip('Open navigation menu'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Home'));
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(find.text('MyPortfolio'), findsOneWidget);
@@ -105,7 +104,7 @@ void main() {
     await tester.ensureVisible(find.text('Logout'));
     await tester.tap(find.text('Logout'));
     await tester.pumpAndSettle();
-    expect(find.text('Kamu telah menekan tombol Logout!'), findsOneWidget);
+    expect(find.text('MyPortfolio'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
