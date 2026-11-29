@@ -30,9 +30,9 @@ class _ProjectListState extends State<ProjectListScreen> {
         if (s.hasError) {
           return Center(
             child: TextButton(
-              onPressed: () => setState(
-                () => projects = context.read<ApiClient>().projects(),
-              ),
+              onPressed: () => setState(() {
+                projects = context.read<ApiClient>().projects();
+              }),
               child: const Text('Gagal memuat proyek. Coba lagi'),
             ),
           );

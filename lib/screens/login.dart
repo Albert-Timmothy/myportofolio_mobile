@@ -21,8 +21,13 @@ class LoginScreen extends StatefulWidget {
 class _LoginState extends State<LoginScreen> {
   String username = '', password = '', error = '';
   bool busy = false;
+  final _formKey = GlobalKey<FormState>();
   Future<void> submit() async {
-    setState(() => busy = true);
+    if (busy || !_formKey.currentState!.validate()) return;
+    setState(() {
+      busy = true;
+      error = '';
+    });
     try {
       await context.read<AuthState>().login(username.trim(), password);
       if (mounted) Navigator.pop(context, true);
@@ -39,24 +44,31 @@ class _LoginState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Login')),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        TextField(
-          decoration: const InputDecoration(labelText: 'Username'),
-          onChanged: (v) => username = v,
-        ),
-        TextField(
-          decoration: const InputDecoration(labelText: 'Password'),
-          obscureText: true,
-          onChanged: (v) => password = v,
-        ),
-        if (error.isNotEmpty) Text(error),
-        FilledButton(
-          onPressed: busy ? null : submit,
-          child: const Text('Masuk'),
-        ),
-      ],
+    body: Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextFormField(
+            decoration: const InputDecoration(labelText: 'Username'),
+            validator: (v) =>
+                v == null || v.trim().isEmpty ? 'Username wajib diisi.' : null,
+            onChanged: (v) => username = v,
+          ),
+          TextFormField(
+            decoration: const InputDecoration(labelText: 'Password'),
+            obscureText: true,
+            validator: (v) =>
+                v == null || v.isEmpty ? 'Password wajib diisi.' : null,
+            onChanged: (v) => password = v,
+          ),
+          if (error.isNotEmpty) Text(error),
+          FilledButton(
+            onPressed: busy ? null : submit,
+            child: Text(busy ? 'Memproses...' : 'Masuk'),
+          ),
+        ],
+      ),
     ),
   );
 }

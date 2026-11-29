@@ -20,7 +20,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-    'Form edukasi memvalidasi dan menampilkan ringkasan pada layar kecil',
+    'Form edukasi memvalidasi, meminta login, dan mempertahankan isian',
     (tester) async {
       tester.view.physicalSize = const Size(320, 600);
       tester.view.devicePixelRatio = 1;
@@ -46,12 +46,10 @@ void main() {
       await tester.ensureVisible(find.text('Simpan'));
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Institusi: Universitas Indonesia'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Tutup'));
+      expect(find.text('Masuk'), findsOneWidget);
+      await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(find.text('Universitas Indonesia'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('MyPortfolio'), findsOneWidget);

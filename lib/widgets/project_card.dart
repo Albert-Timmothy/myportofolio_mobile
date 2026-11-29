@@ -2,6 +2,7 @@ import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/login.dart';
+import '../screens/education_list.dart';
 import '../screens/project_list.dart';
 import '../services/auth_state.dart';
 
@@ -32,6 +33,13 @@ class ItemCard extends StatelessWidget {
                     .showSnackBar(SnackBar(content: Text(e.toString())));
               }
             }
+            return;
+          }
+          if (item.name == 'Lihat Edukasi') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EducationListScreen()),
+            );
             return;
           }
           if (item.name == "Lihat Proyek") {

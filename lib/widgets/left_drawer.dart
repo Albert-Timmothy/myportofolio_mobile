@@ -2,6 +2,7 @@ import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/login.dart';
+import '../screens/education_list.dart';
 import '../screens/project_list.dart';
 import '../services/auth_state.dart';
 
@@ -17,6 +18,17 @@ class LeftDrawer extends StatelessWidget {
     return Drawer(
       child: ListView(
         children: [
+          ListTile(
+            leading: const Icon(Icons.school_outlined),
+            title: const Text('Lihat Edukasi'),
+            onTap: () {
+              final nav = Navigator.of(context);
+              nav.pop();
+              nav.push(
+                MaterialPageRoute(builder: (_) => const EducationListScreen()),
+              );
+            },
+          ),
           ListTile(
             title: const Text('Daftar Proyek'),
             onTap: () {

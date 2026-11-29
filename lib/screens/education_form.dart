@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 
-// Form edukasi menyimpan isian sementara, belum terhubung ke server.
+import 'package:provider/provider.dart';
+
+import '../models/education.dart';
+import '../services/api_client.dart';
+import 'login.dart';
+import 'education_list.dart';
+
 class EducationFormPage extends StatefulWidget {
   const EducationFormPage({super.key});
 
@@ -22,26 +28,49 @@ class _EducationFormPageState extends State<EducationFormPage> {
     return null;
   }
 
-  void _simpan() {
-    if (!_formKey.currentState!.validate()) return;
+  bool _saving = false;
+  Future<void> _simpan() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ringkasan Edukasi'),
-        content: SingleChildScrollView(
-          child: Text(
-            'Institusi: $_institusi\nProgram Studi: $_programStudi\nJenjang: $_jenjang',
+    setState(() => _saving = true);
+    try {
+      if (!await ensureLoggedIn(context) || !mounted) return;
+      await context.read<ApiClient>().createEducation(
+        Education(
+          institution: _institusi,
+          studyProgram: _programStudi,
+          degree: _jenjang,
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Edukasi berhasil disimpan.')),
+      );
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const EducationListScreen()),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.statusCode == 401
+                ? 'Sesi berakhir. Login kembali, lalu tekan Simpan.'
+                : e.message,
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
+      );
+      if (e.statusCode == 401) await ensureLoggedIn(context);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Data server tidak sesuai. Coba lagi.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -102,7 +131,10 @@ class _EducationFormPageState extends State<EducationFormPage> {
                   onChanged: (nilai) => setState(() => _jenjang = nilai!),
                 ),
                 const SizedBox(height: 24),
-                ElevatedButton(onPressed: _simpan, child: const Text('Simpan')),
+                ElevatedButton(
+                  onPressed: _saving ? null : _simpan,
+                  child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+                ),
               ],
             ),
           ),
