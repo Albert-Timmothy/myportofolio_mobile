@@ -1,5 +1,7 @@
 # MyPortfolio Mobile
 
+[![Flutter CI dan APK](https://github.com/Albert-Timmothy/myportofolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/Albert-Timmothy/myportofolio_mobile/actions/workflows/main.yaml)
+
 Nama: Albert Timmothy Ariajaya  
 NPM: 2506656381  
 Kelas: PBP F
@@ -17,8 +19,9 @@ Gunakan Flutter stable dengan Dart yang memenuhi `sdk: ^3.13.7` pada `pubspec.ya
 git clone https://github.com/Albert-Timmothy/myportofolio_mobile.git
 cd myportofolio_mobile
 flutter pub get
+dart run build_runner build --delete-conflicting-outputs
 flutter doctor
-flutter run -d chrome
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
 ```
 
 Untuk Android, siapkan Android SDK dan emulator atau perangkat fisik terlebih dahulu. Lihat perangkat yang tersedia lewat `flutter devices`, lalu jalankan `flutter run -d <device-id>`. Pengujian proyek ini berfokus pada web dan widget test; kesiapan Android perlu diperiksa terpisah dengan `flutter doctor`.
@@ -30,7 +33,9 @@ Untuk Android, siapkan Android SDK dan emulator atau perangkat fisik terlebih da
 | `lib/main.dart` | Entry point, `MyApp`, dan tema aplikasi. |
 | `lib/screens/menu.dart` | Halaman `MyHomePage`, `InfoCard`, model `ItemHomepage`, dan `ItemCard`. |
 | `test/widget_test.dart` | Pemeriksaan identitas, pesan tiap tombol, warna berbeda, dan layout layar kecil. |
-| `docs/ai-log.md` | Catatan prompt serta bagian yang dibantu AI. |
+| `lib/models/education.dart` | Model JSON Education dan pemetaan snake_case. |
+| `lib/screens/education_list.dart` | Daftar publik, refresh, retry, dan navigasi detail. |
+| `lib/services/api_client.dart` | HTTP, JSON, token, dan ApiException. |
 
 ```sh
 dart format lib test
@@ -97,9 +102,7 @@ Untuk mencoba secara manual, tekan masing-masing kartu dan periksa pesan yang mu
 
    Full restart menghentikan dan menjalankan aplikasi kembali, termasuk membangun ulang bagian platform bila diperlukan. Perubahan kode native Kotlin, Java, Swift, atau Objective-C memerlukan full restart. Pada terminal `flutter run`, `r` digunakan untuk hot reload dan `R` untuk hot restart. Jika ada error kompilasi, kodenya tetap harus diperbaiki; restart bukan pengganti perbaikan error. [Referensi hot reload](https://docs.flutter.dev/tools/hot-reload).
 
-## AI Disclosure
 
-Saya menggunakan ChatGPT/Codex untuk membantu membaca tugas, mengecek proyek Tutorial 08, mengubah kode, membuat widget test. Strategi prompting saya bertahap: meminta pengecekan progres, mengikuti panduan instalasi, meminta untuk mengjarkan dan memandu mengerjakan tugas.
 
 
 ### Tugas 8
@@ -122,7 +125,7 @@ Saya menggunakan ChatGPT/Codex untuk membantu membaca tugas, mengecek proyek Tut
 
 #### Implementasi dan cara mencoba Tugas 8
 
-Form baru berada di `lib/screens/education_form.dart`. Kartu aksi berada di `lib/widgets/project_card.dart`, sedangkan navigasi bersama berada di `lib/widgets/left_drawer.dart`. Form hanya menyimpan isian sementara di memori dan menampilkan ringkasan; belum menyimpan data ke server.
+Form baru berada di `lib/screens/education_form.dart`. Kartu aksi berada di `lib/widgets/project_card.dart`, sedangkan navigasi bersama berada di `lib/widgets/left_drawer.dart`. Pada Tugas 8, form menyimpan isian sementara dan menampilkan ringkasan. Pada Assignment 9, form ini diperbarui untuk menyimpan data ke Django melalui autentikasi token. Langkah berikut mendeskripsikan perilaku versi Tugas 8.
 
 1. Jalankan aplikasi, lalu tekan kartu **Tambah Edukasi**.
 2. Tekan **Simpan** dengan kolom kosong atau hanya spasi: pesan kesalahan harus muncul.
@@ -130,8 +133,96 @@ Form baru berada di `lib/screens/education_form.dart`. Kartu aksi berada di `lib
 4. Tekan **Tutup** untuk kembali ke form. Gunakan tombol kembali perangkat, atau menu **Home** pada drawer di Chrome.
 5. Buka ulang lewat opsi **Tambah Edukasi** pada drawer dan ulangi pada layar sempit.
 
+
+
+
+
+
+### Assignment 9
+
+Bagian yang diintegrasikan adalah **Education**, mengikuti form Tambah Edukasi dari Tugas 8. Backend lokal sebelumnya menyediakan Project dan Skill, sehingga model, serializer, migrasi, endpoint, dan admin Education ditambahkan pada repo Django pendamping. Field kontraknya adalah `id`, `institution`, `study_program`, dan `degree` (default `S1`). ID dibuat oleh server. Endpoint publik: `GET /api/v1/educations/` dan `GET /api/v1/educations/<uuid>/`. `POST /api/v1/educations/` memerlukan token akun pemilik (`is_superuser`), konsisten dengan izin tulis portofolio. Akun biasa mendapat 403.
+
+1. **Model dan serialisasi JSON**
+
+   `@JsonSerializable(fieldRename: FieldRename.snake)` mengubah `studyProgram` di Dart menjadi `study_program` yang dikenali serializer Django. `@JsonKey(includeToJson: false)` membuat ID dari server dapat dibaca tetapi tidak ikut dikirim saat membuat entri. Widget cukup membentuk objek `Education`; pemetaan JSON terpusat di model. Ini mencegah bug salah eja `studyProgram` pada POST yang menyebabkan Django menganggap `study_program` belum diisi, serta mencegah pengiriman ID lama ketika membuat entri baru. `degree` mendapat default `S1` jika tidak disediakan.
+
+2. **Future dan ApiException**
+
+   Future daftar dibuat pada `initState()` supaya rebuild UI tidak memulai GET berulang. Future baru hanya dibuat ketika refresh atau retry, dan ketika kembali dari form. `ApiException` membawa pesan serta status HTTP, sehingga UI membedakan validasi 400, sesi kedaluwarsa 401, izin 403, dan gangguan jaringan. Mengembalikan null akan menyamarkan kegagalan sebagai data kosong atau memicu kesalahan parsing yang tidak menjelaskan penyebabnya. Saat 401, `AuthState` menghapus token dan memberi tahu listener; form membuka login lagi sambil mempertahankan input. Setelah login, pengguna menekan Simpan kembali agar tidak terjadi POST ulang tanpa sengaja.
+
+3. **SessionAuthentication dan TokenAuthentication**
+
+   SessionAuthentication mengenali cookie sesi yang dikirim browser dan memerlukan perlindungan CSRF untuk request tulis. TokenAuthentication mengenali header `Authorization: Token <key>`, cocok untuk aplikasi Flutter yang mengelola token melalui `AuthState` dan `ApiClient`. Backend tetap mengaktifkan session untuk fitur web Django. Endpoint Education secara eksplisit memakai token agar POST mobile mengikuti kontrak tugas dan token tidak valid menghasilkan 401. Token Flutter disimpan di memori, sehingga restart aplikasi meminta login ulang. URL HTTPS digunakan pada deployment. Logout mencoba mencabut token di server dan selalu membersihkan sesi lokal; jika koneksi gagal, pencabutan server belum terjamin.
+
+4. **Pipeline CI/CD dan kode hasil generasi**
+
+   Job `build` memakai `very_good_workflows`: memasang Flutter/dependensi, menjalankan setup generator, memeriksa format, menjalankan analyzer, serta test dengan laporan coverage. `min_coverage: 0` berarti belum ada batas minimum persentase coverage, tetapi test yang gagal tetap menggagalkan job. Job `build_apk` baru berjalan jika `build` sukses, memasang Java/Flutter, mengambil dependensi, menghasilkan JSON, membangun APK release dengan URL backend, dan mengunggah artefak `app-release-apk`. Berkas `*.g.dart` diabaikan Git dan analyzer karena dapat diregenerasi dari model; CI wajib menjalankan generator sebelum analisis/build. Pada build_runner yang terpasang, opsi `--delete-conflicting-outputs` sudah diabaikan oleh tool, tetapi perintah tetap berhasil.
+
+   Referensi: [workflow resmi very_good_workflows v2](https://github.com/VeryGoodOpenSource/very_good_workflows/blob/v2/.github/workflows/flutter_package.yml).
+
+#### Setup backend dan Flutter
+
+- [Repositori backend Django](https://github.com/Albert-Timmothy/myportofolio)
+- [Basis API deployment](https://albert-timmothy-myportofolio.pws.cs.ui.ac.id/api/v1/)
+- [Daftar Education deployment](https://albert-timmothy-myportofolio.pws.cs.ui.ac.id/api/v1/educations/)
+
+URL deployment merupakan target integrasi; perubahan backend Education harus di-push dan di-deploy sebelum endpoint tersebut dapat digunakan. Keberhasilan deployment dan CI belum diklaim dari pemeriksaan lokal.
+
+Dari folder backend `myportofolio`, aktifkan virtualenv lalu jalankan:
+
+```sh
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Gunakan akun pemilik yang sudah ada jika tersedia; `createsuperuser` hanya diperlukan jika belum ada. Education juga terdaftar di `/admin/` untuk memverifikasi hasil simpan. Untuk Chrome lokal, gunakan konfigurasi development Django agar CORS localhost diizinkan. Untuk Flutter web terhadap deployment, tambahkan origin Flutter yang tepat pada `CORS_ALLOWED_ORIGINS` backend.
+
+Dari folder Flutter:
+
+```sh
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+Build debug Android mengizinkan HTTP lokal melalui manifest debug; release tetap menggunakan HTTPS. Android Emulator memakai `http://10.0.2.2:8000` sebagai alamat host, sedangkan perangkat fisik memerlukan alamat LAN komputer. Untuk APK release gunakan HTTPS deployment:
+
+```sh
+flutter build apk --release --dart-define=API_BASE_URL=https://albert-timmothy-myportofolio.pws.cs.ui.ac.id
+```
+
+Pastikan `dart` berasal dari SDK Flutter yang sama (`where.exe dart` pada Windows). Jika ada Dart lain di PATH, gunakan `C:/src/flutter/bin/dart.bat` atau perbaiki urutan PATH. Android SDK harus terpasang untuk build lokal. Workflow GitHub menyediakan lingkungan build Android. Repository variable `API_BASE_URL` dapat mengganti URL default workflow.
+
+#### Hasil verifikasi lokal
+
+- `flutter analyze`: tidak ada isu.
+- `flutter test`: 13 tes lulus.
+- Django `check` dan pemeriksaan migrasi: lulus; 3 tes API Education lulus.
+- Pemeriksaan gabungan dengan tes Project lama: 15 dari 16 lulus. Satu tes Project masih mengharapkan 403 untuk tamu, sedangkan konfigurasi TokenAuthentication menghasilkan 401. Tes Education tidak terpengaruh.
+- Build APK lokal belum berhasil karena Android SDK belum tersedia. CI, artefak APK, dan integrasi deployment perlu diverifikasi setelah push/deploy; belum ada commit atau push yang dilakukan.
+
+#### Pengujian
+
+```sh
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+```
+
+Tes otomatis meliputi pemetaan JSON, GET publik tanpa token, POST dengan token, validasi 400, penghapusan sesi 401, error jaringan/server, logout, daftar/detail/refresh, serta login ulang dan penyimpanan form. Tes Django Education berada di `main/tests_education_api.py` pada repo backend:
+
+```sh
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test main.tests_education_api
+```
+
+Untuk pemeriksaan manual, buka Lihat Edukasi tanpa login, ketuk item untuk melihat semua field, lalu tarik daftar untuk refresh. Isi Tambah Edukasi dan tekan Simpan: aplikasi meminta login sebelum POST. Setelah berhasil, daftar terbaru terbuka. Verifikasi entri melalui Django Admin. Untuk menguji 401, cabut token setelah login melalui Django Admin/shell, kemudian kirim form: login dibuka kembali dan isian tetap ada. Uji pula server mati, daftar kosong, input tidak valid, serta logout.
+
+Setelah commit dan push sendiri, buka Actions, pastikan kedua job hijau, dan unduh `app-release-apk`. Badge di atas menampilkan status aktual GitHub, bukan hasil tes lokal. Tautan pengumpulan harus menuju commit akhir. Panduan tiga kelompok feat ada di `docs/commit-plan.md`.
+
 ## AI Disclosure
 
-Saya menggunakan ChatGPT/Codex untuk membantu membaca tugas, mengecek proyek Tutorial 08, mengubah kode, membuat widget test. Strategi prompting saya bertahap: meminta pengecekan progres, mengikuti panduan instalasi, meminta untuk mengjarkan dan memandu mengerjakan tugas. Terkadang masih tidak mengerti tetapi meminta bantuan AI untuk memberi arahan kode saya secara otomatis dengan membaca tutorial juga sebagai acuan supaya mengerti
-
-
+Saya menggunakan ChatGPT/Codex untuk membantu membaca tugas, test. Strategi prompting saya bertahap: meminta pengecekan progres, mengikuti panduan instalasi, meminta untuk mengjarkan dan memandu mengerjakan tugas. Terkadang masih tidak mengerti tetapi meminta bantuan AI untuk memberi arahan kode saya secara otomatis dengan membaca tutorial juga sebagai acuan supaya mengerti
